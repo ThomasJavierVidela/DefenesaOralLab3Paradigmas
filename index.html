@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Lab 3 — Apache Spark · RedditNER</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#0d1117;--bg2:#161b22;--bg3:#1c2128;--border:#30363d;--accent:#58a6ff;--accent2:#3fb950;--accent3:#d2a8ff;--accent4:#ffa657;--accent5:#ff7b72;--text:#e6edf3;--text-muted:#8b949e;--code-bg:#1e1e1e;--kw:#569cd6;--str:#ce9178;--cmt:#6a9955;--num:#b5cea8;--fn:#dcdcaa;--type:#4ec9b0;--var:#9cdcfe;}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;line-height:1.7;font-size:15px;}
+::-webkit-scrollbar{width:8px;}::-webkit-scrollbar-track{background:var(--bg2);}::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+#main-container{max-width:980px;margin:0 auto;padding:0 1.5rem 4rem;}
+
+/* HERO */
+.hero-section{text-align:center;padding:4rem 1rem 3rem;position:relative;}
+.hero-section::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:600px;height:300px;background:radial-gradient(ellipse at center,rgba(88,166,255,.15) 0%,transparent 70%);pointer-events:none;}
+.theme-tag{display:inline-block;background:rgba(88,166,255,.12);border:1px solid rgba(88,166,255,.3);color:var(--accent);font-size:.75rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;padding:.3rem .9rem;border-radius:2rem;margin-bottom:1.2rem;}
+.main-title{font-size:clamp(1.8rem,4vw,2.8rem);font-weight:700;background:linear-gradient(135deg,#e6edf3 30%,var(--accent) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:.8rem;line-height:1.2;}
+.hero-desc{color:var(--text-muted);font-size:1rem;max-width:560px;margin:0 auto 1.5rem;}
+.hero-badges{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;}
+.badge{font-family:'JetBrains Mono',monospace;font-size:.72rem;padding:.25rem .7rem;border-radius:.3rem;border:1px solid;}
+.badge-spark{background:rgba(31,111,235,.15);border-color:rgba(31,111,235,.4);color:#58a6ff;}
+.badge-scala{background:rgba(220,20,60,.12);border-color:rgba(220,20,60,.35);color:#ff7b72;}
+.badge-famaf{background:rgba(63,185,80,.12);border-color:rgba(63,185,80,.35);color:var(--accent2);}
+
+/* TABS */
+.tab-bar{display:flex;border-bottom:2px solid var(--border);margin-bottom:2.5rem;position:sticky;top:0;background:var(--bg);z-index:100;padding-top:.5rem;overflow-x:auto;}
+.tab-btn{background:none;border:none;color:var(--text-muted);font-family:'Inter',sans-serif;font-size:.88rem;font-weight:500;padding:.65rem 1.2rem;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:color .2s,border-color .2s;white-space:nowrap;}
+.tab-btn:hover{color:var(--text);}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent);}
+.tab-panel{display:none;}.tab-panel.active{display:block;}
+
+/* SECTION TITLE */
+.section-title{font-size:1.3rem;font-weight:700;color:var(--text);margin:2.5rem 0 .8rem;display:flex;align-items:center;gap:.6rem;}
+.section-title .num{background:linear-gradient(135deg,var(--accent),var(--accent3));color:#fff;font-size:.72rem;font-weight:700;width:1.6rem;height:1.6rem;border-radius:.35rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.section-divider{border:none;border-top:1px solid var(--border);margin:2rem 0;}
+
+/* CALLOUTS */
+.callout{border-radius:.5rem;padding:1rem 1.2rem;margin:1rem 0;border-left:3px solid;font-size:.92rem;}
+.callout p{margin:0;}.callout p+p{margin-top:.4rem;}
+.def-box{background:rgba(88,166,255,.08);border-color:var(--accent);}
+.info-box{background:rgba(63,185,80,.08);border-color:var(--accent2);}
+.warn-box{background:rgba(255,166,87,.08);border-color:var(--accent4);}
+.err-box{background:rgba(255,123,114,.08);border-color:var(--accent5);}
+.callout-label{font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.4rem;display:block;}
+.def-box .callout-label{color:var(--accent);}.info-box .callout-label{color:var(--accent2);}.warn-box .callout-label{color:var(--accent4);}.err-box .callout-label{color:var(--accent5);}
+
+/* CODE */
+.code-wrapper{position:relative;margin:1rem 0;border-radius:.5rem;overflow:hidden;border:1px solid #30363d;}
+.code-header{background:#252526;padding:.4rem 1rem;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #3c3c3c;}
+.code-lang{font-family:'JetBrains Mono',monospace;font-size:.7rem;color:#858585;letter-spacing:.06em;text-transform:uppercase;}
+.copy-btn{background:none;border:1px solid #555;color:#858585;font-size:.68rem;padding:.15rem .5rem;border-radius:.25rem;cursor:pointer;font-family:'Inter',sans-serif;transition:all .2s;}
+.copy-btn:hover{border-color:var(--accent);color:var(--accent);}
+pre{background:var(--code-bg);margin:0;padding:1.1rem 1.3rem;overflow-x:auto;font-family:'JetBrains Mono',monospace;font-size:.82rem;line-height:1.65;}
+.kw{color:#569cd6;font-weight:700;}.str{color:#ce9178;}.cmt{color:#6a9955;font-style:italic;}.num{color:#b5cea8;}.fn{color:#dcdcaa;}.tp{color:#4ec9b0;}.vr{color:#9cdcfe;}.op{color:#d4d4d4;}.pl{color:#d7ba7d;}
+
+/* ACCORDION */
+.accordion-block{border:1px solid var(--border);border-radius:.5rem;margin:.8rem 0;overflow:hidden;background:var(--bg2);}
+.accordion-header{display:flex;align-items:center;gap:.6rem;padding:.85rem 1.1rem;cursor:pointer;user-select:none;transition:background .2s;}
+.accordion-header:hover{background:var(--bg3);}
+.accordion-header .title{flex:1;font-weight:600;font-size:.93rem;}
+.accordion-header .arrow{color:var(--text-muted);transition:transform .25s;font-size:.75rem;}
+.accordion-block.open .arrow{transform:rotate(180deg);}
+.accordion-body{display:none;padding:.2rem 1.1rem 1.1rem;border-top:1px solid var(--border);font-size:.91rem;color:var(--text-muted);line-height:1.75;}
+.accordion-body p{margin-top:.7rem;}.accordion-body ul{padding-left:1.4rem;margin-top:.4rem;}.accordion-body li{margin-bottom:.35rem;}
+.accordion-block.open .accordion-body{display:block;}
+
+/* CARDS */
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1rem;margin:1rem 0;}
+.topic-card{background:var(--bg2);border:1px solid var(--border);border-radius:.6rem;padding:1rem 1.1rem;transition:border-color .2s,transform .2s;}
+.topic-card:hover{border-color:var(--accent);transform:translateY(-2px);}
+.card-header{display:flex;align-items:center;gap:.5rem;margin-bottom:.5rem;}
+.card-icon{font-size:1.2rem;}.card-title{font-size:.93rem;font-weight:600;}
+.card-body{font-size:.86rem;color:var(--text-muted);margin-bottom:.7rem;}
+.card-tags{display:flex;flex-wrap:wrap;gap:.35rem;}
+.tag{font-family:'JetBrains Mono',monospace;font-size:.67rem;background:rgba(88,166,255,.1);border:1px solid rgba(88,166,255,.25);color:var(--accent);padding:.15rem .5rem;border-radius:.25rem;}
+
+/* TIMELINE */
+.timeline{position:relative;padding-left:2rem;}
+.timeline::before{content:'';position:absolute;left:.6rem;top:0;bottom:0;width:2px;background:linear-gradient(to bottom,var(--accent),var(--accent3));border-radius:1px;}
+.tl-item{position:relative;margin-bottom:2rem;}
+.tl-dot{position:absolute;left:-1.72rem;top:.15rem;width:.75rem;height:.75rem;background:var(--accent);border-radius:50%;border:2px solid var(--bg);box-shadow:0 0 0 3px rgba(88,166,255,.2);}
+.tl-title{font-weight:700;font-size:1rem;color:var(--text);margin-bottom:.3rem;}
+.tl-sub{font-size:.77rem;color:var(--accent3);font-family:'JetBrains Mono',monospace;margin-bottom:.5rem;}
+.tl-desc{font-size:.9rem;color:var(--text-muted);margin-bottom:.6rem;}
+
+/* Q&A */
+.qa-block{border:1px solid var(--border);border-radius:.6rem;overflow:hidden;margin:1.2rem 0;}
+.qa-question{background:var(--bg3);padding:.8rem 1.1rem;font-weight:600;font-size:.92rem;display:flex;gap:.7rem;align-items:flex-start;border-bottom:1px solid var(--border);}
+.qa-question .q-badge{background:linear-gradient(135deg,var(--accent),var(--accent3));color:#fff;font-size:.68rem;font-weight:700;padding:.15rem .45rem;border-radius:.25rem;flex-shrink:0;margin-top:.15rem;}
+.qa-answer{padding:1rem 1.1rem;background:var(--bg2);font-size:.91rem;color:var(--text-muted);line-height:1.75;}
+.qa-answer p{margin-bottom:.7rem;}.qa-answer p:last-child{margin-bottom:0;}
+.qa-answer strong{color:var(--text);}
+.qa-answer ul{padding-left:1.4rem;margin:.5rem 0;}.qa-answer li{margin-bottom:.3rem;}
+.qa-answer code{font-family:'JetBrains Mono',monospace;font-size:.78rem;background:rgba(88,166,255,.1);border:1px solid rgba(88,166,255,.2);color:var(--accent);padding:.1rem .35rem;border-radius:.2rem;}
+
+/* DECISIONS */
+.decision-list{list-style:none;margin:1rem 0;}
+.decision-list li{background:var(--bg2);border:1px solid var(--border);border-radius:.5rem;padding:.85rem 1.1rem;margin-bottom:.7rem;font-size:.91rem;color:var(--text-muted);position:relative;padding-left:2.2rem;}
+.decision-list li::before{content:'→';position:absolute;left:.9rem;color:var(--accent);font-weight:700;}
+.decision-list li strong{color:var(--text);}
+.decision-list li code{font-family:'JetBrains Mono',monospace;font-size:.78rem;background:rgba(88,166,255,.1);border:1px solid rgba(88,166,255,.2);color:var(--accent);padding:.1rem .35rem;border-radius:.2rem;}
+
+/* TABLE */
+.table-wrap{overflow-x:auto;margin:1rem 0;border-radius:.5rem;border:1px solid var(--border);}
+table{width:100%;border-collapse:collapse;font-size:.87rem;}
+thead{background:var(--bg3);}
+th{padding:.65rem 1rem;text-align:left;color:var(--accent);font-weight:600;font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;}
+td{padding:.6rem 1rem;border-top:1px solid var(--border);color:var(--text-muted);font-family:'JetBrains Mono',monospace;font-size:.81rem;}
+tr:hover td{background:rgba(88,166,255,.04);}
+
+/* PILL LABELS */
+.pill{display:inline-block;font-size:.68rem;font-weight:600;padding:.2rem .6rem;border-radius:2rem;margin:.15rem .1rem;}
+.pill-driver{background:rgba(88,166,255,.15);border:1px solid rgba(88,166,255,.35);color:var(--accent);}
+.pill-workers{background:rgba(63,185,80,.15);border:1px solid rgba(63,185,80,.35);color:var(--accent2);}
+.pill-shuffle{background:rgba(210,168,255,.15);border:1px solid rgba(210,168,255,.35);color:var(--accent3);}
+.pill-barrier{background:rgba(255,166,87,.15);border:1px solid rgba(255,166,87,.35);color:var(--accent4);}
+
+@media(max-width:640px){.tab-btn{padding:.55rem .8rem;font-size:.8rem;}pre{font-size:.74rem;}.cards-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div id="main-container">
+
+<!-- HERO -->
+<div class="hero-section">
+  <span class="theme-tag">Paradigmas 2026 · FaMAF</span>
+  <h1 class="main-title">Lab 3 — Apache Spark<br/>RedditNER Pipeline</h1>
+  <p class="hero-desc">Procesamiento distribuido con Spark: descarga paralela de feeds, extracción de entidades nombradas y monitoreo con Accumulators.</p>
+  <div class="hero-badges">
+    <span class="badge badge-spark">Apache Spark 3.x</span>
+    <span class="badge badge-scala">Scala</span>
+    <span class="badge badge-famaf">FaMAF · UNC</span>
+  </div>
+</div>
+
+<!-- TAB BAR -->
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('codigo',this)">📄 Explicación del Código</button>
+  <button class="tab-btn" onclick="switchTab('informe',this)">📝 INFORME.md — Completo</button>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- TAB CÓDIGO                                                  -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div id="tab-codigo" class="tab-panel active">
+
+  <div class="callout def-box">
+    <span class="callout-label">📌 Contexto</span>
+    <p>El <code>Main.scala</code> implementa el pipeline completo de RedditNER usando Apache Spark. El driver coordina el trabajo y los workers ejecutan las transformaciones en paralelo. El flujo es: leer → paralelizar → descargar → filtrar → extraer entidades → reducir → imprimir.</p>
+  </div>
+
+  <h2 class="section-title"><span class="num">①</span> Visión general del pipeline</h2>
+  <div class="cards-grid">
+    <div class="topic-card"><div class="card-header"><span class="card-icon">🏗️</span><h3 class="card-title">SparkSession</h3></div><div class="card-body">Punto de entrada al cluster. Modo <code>local[*]</code> usa todos los cores de la máquina.</div><div class="card-tags"><span class="tag">Driver</span><span class="tag">Setup</span></div></div>
+    <div class="topic-card"><div class="card-header"><span class="card-icon">📡</span><h3 class="card-title">flatMap descarga</h3></div><div class="card-body">Cada worker descarga un feed independientemente. Los fallos se aíslan devolviendo List.empty.</div><div class="card-tags"><span class="tag">Workers</span><span class="tag">flatMap</span></div></div>
+    <div class="topic-card"><div class="card-header"><span class="card-icon">📊</span><h3 class="card-title">Accumulators</h3></div><div class="card-body">Los workers solo suman. El driver lee los totales después de cada acción terminal.</div><div class="card-tags"><span class="tag">Métricas</span><span class="tag">Ej. 4</span></div></div>
+    <div class="topic-card"><div class="card-header"><span class="card-icon">🔀</span><h3 class="card-title">reduceByKey</h3></div><div class="card-body">Barrera de sincronización. Shuffle de red para agrupar y contar entidades por clave.</div><div class="card-tags"><span class="tag">MapReduce</span><span class="tag">Shuffle</span></div></div>
+    <div class="topic-card"><div class="card-header"><span class="card-icon">💾</span><h3 class="card-title">cache() / unpersist()</h3></div><div class="card-body">Evita recomputar descargas HTTP en cada acción. Se libera apenas el RDD deja de usarse.</div><div class="card-tags"><span class="tag">Persistencia</span><span class="tag">Ej. 5</span></div></div>
+    <div class="topic-card"><div class="card-header"><span class="card-icon">⏱️</span><h3 class="card-title">Medición de tiempos</h3></div><div class="card-body">Dos etapas medidas: descarga+filtrado y NER+reducción con System.currentTimeMillis().</div><div class="card-tags"><span class="tag">4C</span><span class="tag">Observabilidad</span></div></div>
+  </div>
+
+  <h2 class="section-title"><span class="num">②</span> Paso a paso del Main.scala</h2>
+  <div class="timeline">
+
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-title">1. Crear la SparkSession</div>
+      <div class="tl-sub">Ejercicio 2A — Driver</div>
+      <div class="tl-desc"><code>local[*]</code> simula el cluster usando todos los cores. <code>setLogLevel("ERROR")</code> silencia los logs internos de Spark para que solo se vean los prints del programa.</div>
+      <div class="code-wrapper"><div class="code-header"><span class="code-lang">scala</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+<pre><span class="kw">val</span> <span class="vr">spark</span> <span class="op">=</span> <span class="tp">SparkSession</span><span class="op">.</span><span class="fn">builder</span><span class="op">()</span>
+  <span class="op">.</span><span class="fn">appName</span><span class="op">(</span><span class="str">"RedditNER"</span><span class="op">)</span>
+  <span class="op">.</span><span class="fn">master</span><span class="op">(</span><span class="str">"local[*]"</span><span class="op">)</span>
+  <span class="op">.</span><span class="fn">config</span><span class="op">(</span><span class="str">"spark.driver.memory"</span><span class="op">,</span> <span class="str">"768m"</span><span class="op">)</span>
+  <span class="op">.</span><span class="fn">getOrCreate</span><span class="op">()</span>
+<span class="vr">spark</span><span class="op">.</span><span class="vr">sparkContext</span><span class="op">.</span><span class="fn">setLogLevel</span><span class="op">(</span><span class="str">"ERROR"</span><span class="op">)</span>
+<span class="kw">val</span> <span class="vr">sc</span> <span class="op">=</span> <span class="vr">spark</span><span class="op">.</span><span class="vr">sparkContext</span></pre></div>
+      <div class="callout info-box"><span class="callout-label">¿Por qué?</span><p>El <code>SparkContext (sc)</code> es lo que nos permite crear RDDs y Accumulators. La sesión no ejecuta nada todavía, solo prepara el entorno.</p></div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-title">2. Leer suscripciones y paralelizar</div>
+      <div class="tl-sub">Ejercicio 2A — Driver → cluster</div>
+      <div class="tl-desc">Las suscripciones se leen del JSON en el driver. Si hay error se imprime y se sale antes de levantar workers innecesariamente. Luego <code>sc.parallelize()</code> las convierte en un <code>RDD[Subscription]</code>.</div>
+      <div class="code-wrapper"><div class="code-header"><span class="code-lang">scala</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+<pre><span class="kw">val</span> <span class="vr">subscriptionOpts</span> <span class="op">=</span> <span class="tp">FileIO</span><span class="op">.</span><span class="fn">readSubscriptions</span><span class="op">(</span><span class="vr">cmdArgs</span><span class="op">.</span><span class="vr">subscriptionFile</span><span class="op">)</span> <span class="kw">match</span> <span class="op">{</span>
+  <span class="kw">case</span> <span class="tp">Left</span><span class="op">(</span><span class="vr">error</span><span class="op">)</span> <span class="op">=&gt;</span> <span class="fn">println</span><span class="op">(</span><span class="vr">error</span><span class="op">);</span> <span class="vr">spark</span><span class="op">.</span><span class="fn">stop</span><span class="op">();</span> <span class="kw">return</span>
+  <span class="kw">case</span> <span class="tp">Right</span><span class="op">(</span><span class="vr">opts</span><span class="op">)</span> <span class="op">=&gt;</span> <span class="vr">opts</span>
+<span class="op">}</span>
+<span class="kw">val</span> <span class="vr">subscriptions</span>    <span class="op">=</span> <span class="vr">subscriptionOpts</span><span class="op">.</span><span class="fn">flatten</span>  <span class="cmt">// elimina los None (malformadas)</span>
+<span class="kw">val</span> <span class="vr">subscriptionsRDD</span> <span class="op">=</span> <span class="vr">sc</span><span class="op">.</span><span class="fn">parallelize</span><span class="op">(</span><span class="vr">subscriptions</span><span class="op">)</span></pre></div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-title">3. Declarar los cuatro Accumulators</div>
+      <div class="tl-sub">Ejercicio 4A — Driver, antes del pipeline</div>
+      <div class="tl-desc">Se crean en el driver <strong>antes</strong> del pipeline para que Spark los serialice y envíe a cada worker. Los workers solo pueden incrementarlos con <code>.add()</code>. El driver los lee al final, una vez que la acción terminal terminó.</div>
+      <div class="code-wrapper"><div class="code-header"><span class="code-lang">scala</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+<pre><span class="cmt">// EJERCICIO 4A — definir ANTES de lanzar el pipeline</span>
+<span class="kw">val</span> <span class="vr">accFeedsSuccess</span>  <span class="op">=</span> <span class="vr">sc</span><span class="op">.</span><span class="fn">longAccumulator</span><span class="op">(</span><span class="str">"feedsSuccess"</span><span class="op">)</span>
+<span class="kw">val</span> <span class="vr">accFeedsFailed</span>   <span class="op">=</span> <span class="vr">sc</span><span class="op">.</span><span class="fn">longAccumulator</span><span class="op">(</span><span class="str">"feedsFailed"</span><span class="op">)</span>
+<span class="kw">val</span> <span class="vr">accPostsTotal</span>    <span class="op">=</span> <span class="vr">sc</span><span class="op">.</span><span class="fn">longAccumulator</span><span class="op">(</span><span class="str">"postsTotal"</span><span class="op">)</span>
+<span class="kw">val</span> <span class="vr">accPostsFiltered</span> <span class="op">=</span> <span class="vr">sc</span><span class="op">.</span><span class="fn">longAccumulator</span><span class="op">(</span><span class="str">"postsFiltered"</span><span class="op">)</span></pre></div>
+      <div class="callout warn-box"><span class="callout-label">⚠️ Regla clave</span><p>Si leés un Accumulator antes de una acción terminal (<code>count()</code>, <code>collect()</code>...), el valor es <strong>0</strong> porque Spark todavía no ejecutó nada. Lazy evaluation.</p></div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-title">4. t0: inicio del cronómetro</div>
+      <div class="tl-sub">Ejercicio 4C — Driver</div>
+      <div class="tl-desc">Capturamos el tiempo justo antes de la primera etapa del pipeline para medir cuánto tarda la descarga y el filtrado.</div>
+      <div class="code-wrapper"><div class="code-header"><span class="code-lang">scala</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+<pre><span class="kw">val</span> <span class="vr">t0</span> <span class="op">=</span> <span class="tp">System</span><span class="op">.</span><span class="fn">currentTimeMillis</span><span class="op">()</span></pre></div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-title">5. flatMap de descarga de feeds</div>
+      <div class="tl-sub">Ejercicio 2B — Workers</div>
+      <div class="tl-desc">Cada worker toma una suscripción, descarga el feed y devuelve una lista de posts. <code>flatMap</code> aplana todas las listas en un único <code>RDD[Post]</code>. Los Accumulators se incrementan dentro del worker durante la ejecución.</div>
+      <div class="code-wrapper"><div class="code-header"><span class="code-lang">scala</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+<pre><span class="kw">val</span> <span class="vr">allPostsRDD</span> <span class="op">=</span> <span class="vr">subscriptionsRDD</span><span class="op">.</span><span class="fn">flatMap</span> <span class="op">{</span> <span class="vr">subscription</span> <span class="op">=&gt;</span>
+  <span class="tp">FileIO</span><span class="op">.</span><span class="fn">downloadFeed</span><span class="op">(</span><span class="vr">subscription</span><span class="op">.</span><span class="vr">url</span><span class="op">)</span> <span class="kw">match</span> <span class="op">{</span>
+    <span class="kw">case</span> <span class="tp">Some</span><span class="op">(</span><span class="vr">content</span><span class="op">)</span> <span class="op">=&gt;</span>
+      <span class="kw">val</span> <span class="vr">posts</span> <span class="op">=</span> <span class="tp">JsonParser</span><span class="op">.</span><span class="fn">parsePosts</span><span class="op">(</span><span class="vr">content</span><span class="op">,</span> <span class="vr">subscription</span><span class="op">)</span>
+      <span class="kw">if</span> <span class="op">(</span><span class="vr">posts</span><span class="op">.</span><span class="fn">nonEmpty</span><span class="op">)</span> <span class="op">{</span>
+        <span class="vr">accFeedsSuccess</span><span class="op">.</span><span class="fn">add</span><span class="op">(</span><span class="num">1</span><span class="op">);</span> <span class="vr">accPostsTotal</span><span class="op">.</span><span class="fn">add</span><span class="op">(</span><span class="vr">posts</span><span class="op">.</span><span class="vr">length</span><span class="op">)</span>
+      <span class="op">}</span> <span class="kw">else</span> <span class="op">{</span> <span class="vr">accFeedsFailed</span><span class="op">.</span><span class="fn">add</span><span class="op">(</span><span class="num">1</span><span class="op">)</span> <span class="op">}</span>
+      <span class="vr">posts</span>
+    <span class="kw">case</span> <span class="tp">None</span> <span class="op">=&gt;</span>
+      <span class="fn">println</span><span class="op">(</span><span class="pl">s"Warning: Failed to download from '</span><span class="op">${</span><span class="vr">subscription</span><span class="op">.</span><span class="vr">name</span><span class="op">}</span><span class="pl">'..."</span><span class="op">)</span>
+      <span class="vr">accFeedsFailed</span><span class="op">.</span><span class="fn">add</span><span class="op">(</span><span class="num">1</span><span class="op">)</span>
+      <span class="tp">List</span><span class="op">.</span><span class="fn">empty</span><span class="op">[</span><span class="tp">Post</span><span class="op">]</span>
+  <span class="op">}</span>
+<span class="op">}</span></pre></div>
+      <div class="callout warn-box"><span class="callout-label">⚠️ Manejo de errores</span><p>Si la descarga falla devolvemos <code>List.empty[Post]</code> en vez de propagar la excepción. Un feed roto no cancela el procesamiento de los demás. Sin esto, Spark reintentaría la tarea 4 veces y aborta el job entero.</p></div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-title">6. filter de limpieza + cache()</div>
+      <div class="tl-sub">Ejercicio 2B + 5B — Workers</div>
+      <div class="tl-desc">Descartamos posts con <code>title</code> o <code>selftext</code> vacíos e incrementamos <code>accPostsFiltered</code>. Luego marcamos el RDD con <code>.cache()</code> para que la primera acción lo guarde en memoria y las siguientes no re-descarguen todo.</div>
+      <div class="code-wrapper"><div class="code-header"><span class="code-lang">scala</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+<pre><span class="kw">val</span> <span class="vr">filteredPostsRDD</span> <span class="op">=</span> <span class="vr">allPostsRDD</span><span class="op">.</span><span class="fn">filter</span> <span class="op">{</span> <span class="vr">post</span> <span class="op">=&gt;</span>
+  <span class="kw">val</span> <span class="vr">keep</span> <span class="op">=</span> <span class="vr">post</span><span class="op">.</span><span class="vr">title</span><span class="op">.</span><span class="fn">nonEmpty</span> <span class="op">&amp;&amp;</span> <span class="vr">post</span><span class="op">.</span><span class="vr">selftext</span><span class="op">.</span><span class="fn">nonEmpty</span> <span class="op">&amp;&amp;</span> <span class="vr">post</span><span class="op">.</span><span class="vr">selftext</span><span class="op">.</span><span class="fn">trim</span><span class="op">.</span><span class="fn">nonEmpty</span>
+  <span class="kw">if</span> <span class="op">(!</span><span class="vr">keep</span><span class="op">)</span> <span class="vr">accPostsFiltered</span><span class="op">.</span><span class="fn">add</span><span class="op">(</span><span class="num">1</span><span class="op">)</span>
+  <span class="vr">keep</span>
+<span class="op">}</span>
+<span class="vr">filteredPostsRDD</span><span class="op">.</span><span class="fn">cache</span><span class="op">()</span>  <span class="cmt">// lazy: se almacena en la primera acción terminal</span></pre></div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-title">7. Primera acción terminal: .count()</div>
+      <div class="tl-sub">Ejercicio 4B + 4C — Fuerza ejecución del pipeline</div>
+      <div class="tl-desc"><strong>Momento clave.</strong> El <code>.count()</code> fuerza la ejecución de todo lo anterior: el <code>flatMap</code>, el <code>filter</code> y el <code>cache()</code>. Hasta esta línea todo era lazy. Después los Accumulators tienen valores definitivos y calculamos <code>t1</code>.</div>
+      <div class="code-wrapper"><div class="code-header"><span class="code-lang">scala</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+<pre><span class="kw">val</span> <span class="vr">filteredCount</span> <span class="op">=</span> <span class="vr">filteredPostsRDD</span><span class="op">.</span><span class="fn">count</span><span class="op">()</span>  <span class="cmt">// ← primera acción terminal</span>
+
+<span class="kw">val</span> <span class="vr">t1</span> <span class="op">=</span> <span class="tp">System</span><span class="op">.</span><span class="fn">currentTimeMillis</span><span class="op">()</span>
+<span class="fn">println</span><span class="op">(</span><span class="pl">s"[Tiempo] Descarga + filtrado: ${(</span><span class="vr">t1</span> <span class="op">-</span> <span class="vr">t0</span><span class="op">)</span> <span class="op">/</span> <span class="num">1000.0</span><span class="pl">} s"</span><span class="op">)</span>
+
+<span class="cmt">// Recién acá los Accumulators son confiables — Ejercicio 4B</span>
+<span class="kw">val</span> <span class="vr">feedsSuccess</span>  <span class="op">=</span> <span class="vr">accFeedsSuccess</span><span class="op">.</span><span class="vr">value</span><span class="op">.</span><span class="fn">toInt</span>
+<span class="kw">val</span> <span class="vr">feedsFailed</span>   <span class="op">=</span> <span class="vr">accFeedsFailed</span><span class="op">.</span><span class="vr">value</span><span class="op">.</span><span class="fn">toInt</span>
+<span class="kw">val</span> <span class="vr">postsSuccess</span>  <span class="op">=</span> <span class="vr">accPostsTotal</span><span class="op">.</span><span class="vr">value</span><span class="op">.</span><span class="fn">toInt</span>
+<span class="kw">val</span> <span class="vr">postsFiltered</span> <span class="op">=</span> <span class="vr">accPostsFiltered</span><span class="op">.</span><span class="vr">value</span><span class="op">.</span><span class="fn">toInt</span></pre></div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-title">8. Pipeline NER: flatMap → map → reduceByKey</div>
+      <div class="tl-sub">Ejercicio 3 + 4C — Workers + Shuffle</div>
+      <div class="tl-desc">Tres transformaciones encadenadas, todas lazy. El diccionario se distribuye con <code>broadcast</code> para que cada worker tenga una copia local en memoria en vez de recibirla serializada con cada tarea individual.</div>
+      <div class="code-wrapper"><div class="code-header"><span class="code-lang">scala</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+<pre><span class="kw">val</span> <span class="vr">broadcastDict</span>   <span class="op">=</span> <span class="vr">sc</span><span class="op">.</span><span class="fn">broadcast</span><span class="op">(</span><span class="vr">dictionary</span><span class="op">)</span>
+<span class="kw">val</span> <span class="vr">t2</span> <span class="op">=</span> <span class="tp">System</span><span class="op">.</span><span class="fn">currentTimeMillis</span><span class="op">()</span>
+
+<span class="cmt">// 3A — extraer entidades de cada post</span>
+<span class="kw">val</span> <span class="vr">entitiesRDD</span>    <span class="op">=</span> <span class="vr">filteredPostsRDD</span><span class="op">.</span><span class="fn">flatMap</span> <span class="op">{</span> <span class="vr">post</span> <span class="op">=&gt;</span>
+  <span class="tp">Analyzer</span><span class="op">.</span><span class="fn">detectEntities</span><span class="op">(</span><span class="vr">post</span><span class="op">.</span><span class="vr">title</span> <span class="op">+</span> <span class="str">" "</span> <span class="op">+</span> <span class="vr">post</span><span class="op">.</span><span class="vr">selftext</span><span class="op">,</span> <span class="vr">broadcastDict</span><span class="op">.</span><span class="vr">value</span><span class="op">)</span>
+<span class="op">}</span>
+<span class="cmt">// 3B — armar par clave-valor ((tipo, nombre), 1)</span>
+<span class="kw">val</span> <span class="vr">entityPairsRDD</span>  <span class="op">=</span> <span class="vr">entitiesRDD</span><span class="op">.</span><span class="fn">map</span> <span class="op">{</span> <span class="vr">e</span> <span class="op">=&gt;</span> <span class="op">((</span><span class="vr">e</span><span class="op">.</span><span class="vr">entityType</span><span class="op">,</span> <span class="vr">e</span><span class="op">.</span><span class="vr">text</span><span class="op">),</span> <span class="num">1</span><span class="op">)</span> <span class="op">}</span>
+<span class="cmt">// 3C — sumar por clave (shuffle de red = barrera de sincronización)</span>
+<span class="kw">val</span> <span class="vr">entityCountsRDD</span> <span class="op">=</span> <span class="vr">entityPairsRDD</span><span class="op">.</span><span class="fn">reduceByKey</span><span class="op">(_ +</span> <span class="op">_)</span></pre></div>
+      <div class="callout warn-box"><span class="callout-label">⚠️ Barrera de sincronización</span><p><code>reduceByKey</code> dispara un <strong>shuffle</strong>: Spark redistribuye los pares por la red para que cada clave quede en un único nodo. Todos los workers deben terminar su parte antes de que el resultado final esté disponible.</p></div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-title">9. Segunda acción terminal: .collect()</div>
+      <div class="tl-sub">Ejercicio 4A + 4C — Driver</div>
+      <div class="tl-desc"><code>collect()</code> trae todos los resultados del cluster al driver. Es la última acción terminal del pipeline. Después calculamos <code>t3</code> e imprimimos los cuatro Accumulators con sus valores definitivos.</div>
+      <div class="code-wrapper"><div class="code-header"><span class="code-lang">scala</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+<pre><span class="kw">val</span> <span class="vr">entityCountsMap</span> <span class="op">=</span> <span class="vr">entityCountsRDD</span><span class="op">.</span><span class="fn">collect</span><span class="op">().</span><span class="fn">toMap</span>  <span class="cmt">// ← última acción terminal</span>
+
+<span class="kw">val</span> <span class="vr">t3</span> <span class="op">=</span> <span class="tp">System</span><span class="op">.</span><span class="fn">currentTimeMillis</span><span class="op">()</span>
+<span class="fn">println</span><span class="op">(</span><span class="pl">s"[Tiempo] NER + reducción: ${(</span><span class="vr">t3</span><span class="op">-</span><span class="vr">t2</span><span class="op">)/</span><span class="num">1000.0</span><span class="pl">} s"</span><span class="op">)</span>
+<span class="fn">println</span><span class="op">(</span><span class="pl">s"[Tiempo] Total pipeline:  ${(</span><span class="vr">t3</span><span class="op">-</span><span class="vr">t0</span><span class="op">)/</span><span class="num">1000.0</span><span class="pl">} s"</span><span class="op">)</span>
+
+<span class="cmt">// EJERCICIO 4A — imprimir los 4 Accumulators luego de la última acción terminal</span>
+<span class="fn">println</span><span class="op">(</span><span class="str">"============ MÉTRICAS DE EJECUCIÓN (Accumulators) ============"</span><span class="op">)</span>
+<span class="fn">println</span><span class="op">(</span><span class="pl">s"Feeds descargados exitosamente : ${</span><span class="vr">accFeedsSuccess</span><span class="op">.</span><span class="vr">value</span><span class="pl">}"</span><span class="op">)</span>
+<span class="fn">println</span><span class="op">(</span><span class="pl">s"Feeds fallidos                 : ${</span><span class="vr">accFeedsFailed</span><span class="op">.</span><span class="vr">value</span><span class="pl">}"</span><span class="op">)</span>
+<span class="fn">println</span><span class="op">(</span><span class="pl">s"Posts descargados en total     : ${</span><span class="vr">accPostsTotal</span><span class="op">.</span><span class="vr">value</span><span class="pl">}"</span><span class="op">)</span>
+<span class="fn">println</span><span class="op">(</span><span class="pl">s"Posts descartados (vacíos)     : ${</span><span class="vr">accPostsFiltered</span><span class="op">.</span><span class="vr">value</span><span class="pl">}"</span><span class="op">)</span></pre></div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-title">10. unpersist() y cierre</div>
+      <div class="tl-sub">Ejercicio 5C — Driver</div>
+      <div class="tl-desc">Liberamos la memoria del executor llamando a <code>unpersist()</code>. Se llama también en las salidas tempranas (no hay posts válidos, no existe el directorio de entidades) para no desperdiciar recursos.</div>
+      <div class="code-wrapper"><div class="code-header"><span class="code-lang">scala</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+<pre><span class="vr">filteredPostsRDD</span><span class="op">.</span><span class="fn">unpersist</span><span class="op">()</span>  <span class="cmt">// libera memoria del executor</span>
+<span class="vr">spark</span><span class="op">.</span><span class="fn">stop</span><span class="op">()</span></pre></div>
+    </div>
+
+  </div><!-- end timeline -->
+</div><!-- end tab-codigo -->
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- TAB INFORME                                                 -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div id="tab-informe" class="tab-panel">
+
+  <div class="callout def-box">
+    <span class="callout-label">📝 INFORME.md completo</span>
+    <p>Respuestas a todas las preguntas conceptuales de los ejercicios 1 al 5, más las decisiones de diseño del grupo.</p>
+  </div>
+
+  <!-- ── EJERCICIO 1 ── -->
+  <h2 class="section-title"><span class="num">1</span> Ejercicio 1 — Arquitectura del pipeline distribuido</h2>
+
+  <div class="accordion-block open">
+    <div class="accordion-header" onclick="this.parentElement.classList.toggle('open')">
+      <span class="icon">🗺️</span><span class="title">a) Flujo de datos y tipos en cada conexión</span><span class="arrow">▼</span>
+    </div>
+    <div class="accordion-body">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>De → A</th><th>Operación</th><th>Tipo de la conexión</th><th>Dónde corre</th></tr></thead>
+          <tbody>
+            <tr><td>Archivo → suscripciones</td><td>lectura JSON</td><td>List[Subscription]</td><td><span class="pill pill-driver">Driver</span></td></tr>
+            <tr><td>Suscripciones → RDD</td><td>parallelize</td><td>RDD[Subscription]</td><td><span class="pill pill-driver">Driver</span> → cluster</td></tr>
+            <tr><td>Descarga de feeds</td><td>flatMap</td><td>RDD[Post]</td><td><span class="pill pill-workers">Workers</span></td></tr>
+            <tr><td>Filtrado de vacíos</td><td>filter</td><td>RDD[Post]</td><td><span class="pill pill-workers">Workers</span></td></tr>
+            <tr><td>Extracción + clasificación</td><td>flatMap</td><td>RDD[NamedEntity]</td><td><span class="pill pill-workers">Workers</span></td></tr>
+            <tr><td>Armado par clave-valor</td><td>map</td><td>RDD[((String,String),Int)]</td><td><span class="pill pill-workers">Workers</span></td></tr>
+            <tr><td>Conteo por entidad</td><td>reduceByKey</td><td>RDD[((String,String),Int)]</td><td><span class="pill pill-barrier">Shuffle</span></td></tr>
+            <tr><td>Ranking</td><td>sortBy</td><td>RDD[((String,String),Int)]</td><td><span class="pill pill-barrier">Shuffle</span></td></tr>
+            <tr><td>Impresión</td><td>collect / foreach</td><td>Array[((String,String),Int)]</td><td><span class="pill pill-driver">Driver</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Dos cosas clave: los extremos corren en el driver y el cuerpo en los workers. El tipo del dato va mutando a lo largo del pipeline (<code>Subscription → Post → NamedEntity → ((tipo,nombre),conteo)</code>).</p>
+    </div>
+  </div>
+
+  <div class="accordion-block">
+    <div class="accordion-header" onclick="this.parentElement.classList.toggle('open')">
+      <span class="icon">🔧</span><span class="title">b) ¿Qué abstracción de Spark corresponde a cada paso?</span><span class="arrow">▼</span>
+    </div>
+    <div class="accordion-body">
+      <ul>
+        <li><strong>Conexión:</strong> no se puede abstraer. Lo ejecuta el Driver; no se transforman datos, se prepara el entorno.</li>
+        <li><strong>Descarga:</strong> <strong>flatMap</strong>. Cada tarea es independiente y puede producir N posts o cero. flatMap aplana las colecciones de distintos tamaños en un RDD[Post] limpio.</li>
+        <li><strong>Extracción y clasificación:</strong> <strong>flatMap</strong>. Cada post puede producir cero, una o múltiples entidades clasificadas. Independiente por elemento.</li>
+        <li><strong>Conteo:</strong> <strong>reduceByKey</strong>. Las entidades quedaron desparramadas por los workers; hay que agrupar las idénticas y sumar sus apariciones.</li>
+        <li><strong>Ranking:</strong> no encaja limpiamente. Para ordenar globalmente, Spark necesita ver todo completo. Se termina haciendo en el driver o con un sortBy que implica otro shuffle.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="accordion-block">
+    <div class="accordion-header" onclick="this.parentElement.classList.toggle('open')">
+      <span class="icon">🚧</span><span class="title">c) ¿Qué pasos son barreras? ¿Cuáles son independientes?</span><span class="arrow">▼</span>
+    </div>
+    <div class="accordion-body">
+      <p><strong>Barreras de sincronización:</strong></p>
+      <ul>
+        <li><strong>Conteo (reduceByKey):</strong> una misma entidad pudo haber sido encontrada por varios workers. Ninguno puede dar el total definitivo solo. Todos frenan, cruzan la información y suman las apariciones desparramadas.</li>
+        <li><strong>Ranking:</strong> para ordenar de mayor a menor necesitamos los números finales. No se puede ordenar globalmente hasta que todos los workers terminen el conteo.</li>
+      </ul>
+      <p><strong>Pasos completamente independientes:</strong></p>
+      <ul>
+        <li><strong>Descarga:</strong> cada worker baja su parte sin coordinar nada con los demás.</li>
+        <li><strong>Extracción y clasificación:</strong> cada worker trabaja con sus documentos locales. Si uno va más rápido, sigue procesando sin importarle el resto.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="accordion-block">
+    <div class="accordion-header" onclick="this.parentElement.classList.toggle('open')">
+      <span class="icon">📋</span><span class="title">d) Restricciones que impone Spark sobre las funciones</span><span class="arrow">▼</span>
+    </div>
+    <div class="accordion-body">
+      <ul>
+        <li><strong>Serialización:</strong> el driver empaqueta la función y todo su entorno y se la manda por la red a los workers. Todo lo que esté dentro (variables, objetos, clases) tiene que ser serializable. Una conexión abierta a una DB o un archivo local tira <code>NotSerializableException</code>.</li>
+        <li><strong>Estado compartido:</strong> cada worker ejecuta una copia de la función en memoria aislada. Modificar una variable global normal desde un <code>map</code> no funciona: cada worker suma en su copia local y el driver nunca lo sabe. Para compartir información de forma segura hay que usar <code>reduceByKey</code>, Accumulators o variables Broadcast.</li>
+        <li><strong>Efectos secundarios:</strong> las funciones deben ser puras. Si una tarea falla y Spark la reintenta en otro nodo, un efecto secundario (insertar un registro, escribir a disco) se duplica y genera inconsistencias.</li>
+      </ul>
+    </div>
+  </div>
+
+  <hr class="section-divider"/>
+
+  <!-- ── EJERCICIO 2 ── -->
+  <h2 class="section-title"><span class="num">2</span> Ejercicio 2 — Paralelizar la descarga de feeds</h2>
+
+  <p style="color:var(--text-muted);font-size:.92rem;margin-bottom:.8rem;">Decisiones de diseño:</p>
+  <ul class="decision-list">
+    <li><strong>Carga de suscripciones en el driver:</strong> usamos <code>FileIO.readSubscriptions</code> (que devuelve un <code>Either</code>) antes de paralelizar. Si el JSON está roto o no existe, el programa corta antes de levantar workers innecesariamente.</li>
+    <li><strong>flatMap para la descarga:</strong> cada URL puede dar N posts o cero si falla la red o el parseo. <code>flatMap</code> es la operación ideal para aplanar todo en un solo <code>RDD[Post]</code>.</li>
+    <li><strong>Manejo de fallos con Option/List.empty:</strong> dentro del <code>flatMap</code> atajamos el resultado con pattern matching. Si falla (<code>None</code>), imprimimos el warning y retornamos <code>List.empty[Post]</code>. El error queda aislado y el pipeline sigue con los demás feeds.</li>
+  </ul>
+
+  <div class="qa-block">
+    <div class="qa-question"><span class="q-badge">Q</span>¿Qué pasaría si dejáramos propagar la excepción dentro del flatMap?</div>
+    <div class="qa-answer">
+      <p>Si la función que se le pasa al <code>flatMap</code> no captura la excepción, falla la <em>tarea</em> que estaba procesando esa partición. Spark reintenta esa tarea varias veces (4 por defecto); si sigue fallando, <strong>aborta el stage y el job entero</strong>. Un solo feed inválido tira abajo toda la descarga: se pierden los posts de todos los demás feeds, incluso los que se habían descargado bien.</p>
+      <p>Capturando la excepción y devolviendo <code>List.empty[Post]</code>, transformamos un fallo fatal en un fallo local y observable. Es exactamente lo que se espera de un sistema distribuido tolerante a fallos.</p>
+    </div>
+  </div>
+
+  <hr class="section-divider"/>
+
+  <!-- ── EJERCICIO 3 ── -->
+  <h2 class="section-title"><span class="num">3</span> Ejercicio 3 — Paralelizar el cómputo de entidades</h2>
+
+  <p style="color:var(--text-muted);font-size:.92rem;margin-bottom:.8rem;">Decisiones de diseño:</p>
+  <ul class="decision-list">
+    <li><strong>Broadcast del diccionario:</strong> cargamos el diccionario en el driver con <code>Dictionary.loadAll</code> y lo distribuimos con <code>sc.broadcast</code>. Si lo capturáramos directo en el closure del <code>flatMap</code>, Spark lo serializaría y mandaría con cada tarea individual. Con broadcast se envía una sola copia por worker y todos los tasks la reutilizan desde memoria local.</li>
+    <li><strong>Pipeline encadenado sin collect intermedios:</strong> las tres transformaciones (<code>flatMap → map → reduceByKey</code>) se encadenan sin materializar el RDD entre etapas. El <code>collect()</code> se hace solo al final, trayendo al driver muchos menos datos que si hubiéramos traído todos los posts o todas las entidades crudas.</li>
+    <li><strong>typeStats calculado desde el mapa reducido:</strong> una vez que <code>reduceByKey</code> devuelve el mapa, los stats por tipo los calculamos agrupando en el driver, sin ninguna acción adicional sobre el cluster.</li>
+  </ul>
+
+  <div class="qa-block">
+    <div class="qa-question"><span class="q-badge">Q1</span>reduceByKey es una barrera de sincronización. ¿Qué ocurre en el cluster? ¿Por qué es inevitable?</div>
+    <div class="qa-answer">
+      <p><code>reduceByKey</code> dispara un <strong>shuffle</strong>: Spark redistribuye todos los pares por la red para que cada clave <code>(tipo, nombre)</code> quede concentrada en un único nodo, que recién ahí puede sumar los 1s y dar el conteo final.</p>
+      <p>Es inevitable porque el conteo de una entidad depende de cuántas veces apareció en <em>cualquier post de cualquier worker</em>. No hay forma de saber el total sin cruzar información de todos los nodos.</p>
+    </div>
+  </div>
+
+  <div class="qa-block">
+    <div class="qa-question"><span class="q-badge">Q2</span>¿Qué restricciones debe cumplir la función que se le pasa a reduceByKey?</div>
+    <div class="qa-answer">
+      <p>Tiene que ser <strong>asociativa</strong> y <strong>conmutativa</strong>. Spark puede combinar subtotales en cualquier orden y en múltiples pasadas (primero dentro del mismo worker, luego entre workers), así que la función tiene que dar el mismo resultado sin importar ese orden.</p>
+      <p>La suma entera <code>(_ + _)</code> cumple ambas condiciones. Una diferencia <code>(_ - _)</code> no es conmutativa y daría resultados incorrectos.</p>
+    </div>
+  </div>
+
+  <div class="qa-block">
+    <div class="qa-question"><span class="q-badge">Q3</span>¿Dónde se hace la lectura del diccionario? ¿En el driver o los workers?</div>
+    <div class="qa-answer">
+      <p>En el <strong>driver</strong>, antes de cualquier transformación distribuida. Si se leyera dentro del <code>flatMap</code>, los workers necesitarían acceder al filesystem local del driver (imposible en un cluster real) y además lo leerían N veces innecesariamente, una por partición.</p>
+    </div>
+  </div>
+
+  <hr class="section-divider"/>
+
+  <!-- ── EJERCICIO 4 ── -->
+  <h2 class="section-title"><span class="num">4</span> Ejercicio 4 — Monitoreo del éxito de las tareas</h2>
+
+  <div class="qa-block">
+    <div class="qa-question"><span class="q-badge">Q1</span>¿Por qué los Accumulators solo deben usarse para métricas y no para tomar decisiones lógicas dentro de las etapas distribuidas?</div>
+    <div class="qa-answer">
+      <p>Los Accumulators tienen una propiedad fundamental: los <strong>workers solo pueden incrementar su valor</strong>, pero el único proceso autorizado para leer el valor final es el <strong>driver</strong>. Intentar usarlos para tomar decisiones lógicas (por ejemplo, <code>if (miAccumulator.value > 10)</code> dentro de un <code>flatMap</code>) es inviable por dos razones:</p>
+      <ul>
+        <li><strong>Invisibilidad en los Workers:</strong> mientras las tareas se ejecutan en los nodos, los workers no ven el estado global del Accumulator. Si intentan leerlo, Spark devuelve un valor local indeterminado.</li>
+        <li><strong>Evaluación Lazy:</strong> las transformaciones no se ejecutan cuando se declaran. Durante la construcción del pipeline el Accumulator vale 0, por lo que no puede determinar el flujo lógico de los datos.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="qa-block">
+    <div class="qa-question"><span class="q-badge">Q2</span>¿En qué situación un Accumulator puede dar un valor incorrecto?</div>
+    <div class="qa-answer">
+      <p>Puede arrojar un valor incorrecto (típicamente mayor al real) si se usa dentro de transformaciones intermedias y el cluster sufre <strong>reejecuciones de tareas</strong> por:</p>
+      <ul>
+        <li>Fallos de hardware o red en algún worker.</li>
+        <li>Pérdida de particiones intermedias en memoria.</li>
+        <li><strong>Ejecución especulativa:</strong> Spark detecta que un nodo está muy lento y lanza la misma tarea en otro nodo en paralelo.</li>
+      </ul>
+      <p>Si una tarea incrementa un Accumulator y luego falla, Spark reinicia la tarea pero <strong>no revierte el incremento del intento fallido</strong>. Para garantizar exactitud, Spark solo asegura los efectos una vez si el Accumulator se opera dentro de una <strong>acción</strong> como <code>foreach</code>.</p>
+    </div>
+  </div>
+
+  <div class="qa-block">
+    <div class="qa-question"><span class="q-badge">Q3</span>¿En qué momento del pipeline está disponible el valor de un Accumulator para ser leído por el driver?</div>
+    <div class="qa-answer">
+      <p>Únicamente <strong>después de que se haya completado una acción terminal</strong> que involucre la etapa donde fue modificado. En nuestro diseño:</p>
+      <ul>
+        <li>Los Accumulators de descarga y filtrado (<code>accFeedsSuccess</code>, <code>accFeedsFailed</code>, <code>accPostsFiltered</code>) son confiables recién después de <code>filteredPostsRDD.count()</code>. Antes valen 0 por la evaluación lazy.</li>
+        <li>La impresión final de los cuatro Accumulators se hace después del <code>collect()</code> sobre <code>entityCountsRDD</code>, garantizando que todas las etapas distribuidas terminaron.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="qa-block">
+    <div class="qa-question"><span class="q-badge">Q4</span>Comparativa de tiempos: versión secuencial vs. Spark. ¿Se aprecia la diferencia? ¿Por qué?</div>
+    <div class="qa-answer">
+      <p>Tiempos medidos con <code>System.currentTimeMillis()</code> en modo <code>local[*]</code>:</p>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Archivo de suscripciones</th><th>Descarga + filtrado (s)</th><th>NER + reducción (s)</th><th>Total pipeline (s)</th></tr></thead>
+      <tbody>
+        <tr><td>local_subscriptions.json</td><td>6.130</td><td>5.906</td><td>17.455</td></tr>
+        <tr><td>many_subscriptions.json</td><td>6.144</td><td>5.727</td><td>17.183</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout info-box">
+    <span class="callout-label">Análisis</span>
+    <p>Para conjuntos pequeños, el pipeline distribuido no muestra ventaja clara. Dos razones principales:</p>
+    <p><strong>1. Overhead de inicialización:</strong> instanciar la SparkSession, serializar funciones, distribuir particiones y coordinar workers tiene un costo fijo que supera el tiempo de cómputo real con pocos feeds.</p>
+    <p><strong>2. I/O bound, no CPU bound:</strong> el cuello de botella es esperar la respuesta HTTP. Spark paraleliza bien el cómputo pero no elimina la latencia de red en modo local.</p>
+    <p>La ventaja se manifiesta al escalar a decenas o cientos de feeds, donde la descarga y el NER en paralelo compensan el overhead fijo y la escalabilidad horizontal no requiere cambiar el código.</p>
+  </div>
+
+  <hr class="section-divider"/>
+
+  <!-- ── EJERCICIO 5 ── -->
+  <h2 class="section-title"><span class="num">5</span> Ejercicio 5 — cache() y persistencia</h2>
+
+  <p style="color:var(--text-muted);font-size:.92rem;margin-bottom:.8rem;">Decisiones de diseño:</p>
+  <ul class="decision-list">
+    <li><strong>cache() sobre filteredPostsRDD:</strong> es el único RDD que se usa en más de una acción: <code>.count()</code>, <code>.map(...).mean()</code> y el <code>flatMap</code> de NER. Sin cache, cada acción recomputaría todo desde el principio, incluyendo las descargas HTTP.</li>
+    <li><strong>unpersist() en todos los puntos de salida:</strong> llamamos a <code>filteredPostsRDD.unpersist()</code> en las salidas tempranas (no hay posts válidos, no existe el directorio de entidades) y al final del pipeline normal. Liberamos memoria del executor ni bien el RDD deja de ser necesario.</li>
+    <li><strong>No cacheamos entityCountsRDD:</strong> solo se usa en una acción (<code>collect()</code>), así que cachearlo sería un gasto de memoria sin beneficio.</li>
+  </ul>
+
+  <div class="qa-block">
+    <div class="qa-question"><span class="q-badge">Q1</span>¿Qué ocurriría si no llamaran a cache()?</div>
+    <div class="qa-answer">
+      <p>Cada acción sobre <code>filteredPostsRDD</code> recomputaría todo el pipeline desde <code>sc.parallelize(subscriptions)</code>: volvería a hacer las descargas HTTP, el parseo y el filtrado. Con tres acciones sobre ese RDD (<code>count()</code>, <code>mean()</code> y el <code>flatMap</code> de NER), <strong>las descargas se ejecutarían tres veces</strong>. Para datasets grandes eso es inaceptable, y en un entorno con rate limiting también produce resultados inconsistentes entre acciones.</p>
+    </div>
+  </div>
+
+  <div class="qa-block">
+    <div class="qa-question"><span class="q-badge">Q2</span>¿Por qué es incorrecto llamar a collect() entre los pasos a) y b) del ejercicio 3?</div>
+    <div class="qa-answer">
+      <p>Si llamáramos a <code>collect()</code> después del <code>flatMap</code> de entidades y antes del <code>reduceByKey</code>, traeríamos todas las entidades crudas al driver y haríamos el conteo secuencialmente ahí. El problema es doble:</p>
+      <ul>
+        <li>Rompemos la distribución del trabajo: el conteo pasa a ejecutarse en un solo proceso.</li>
+        <li>Si hay muchos posts, el driver puede quedarse sin memoria al acumular todas las entidades en un solo <code>Array</code>.</li>
+      </ul>
+      <p>El <code>collect()</code> debe hacerse lo más tarde posible, cuando los datos ya están agregados y son pocos.</p>
+    </div>
+  </div>
+
+  <div class="qa-block">
+    <div class="qa-question"><span class="q-badge">Q3</span>cache() es también lazy. ¿En qué momento se almacena realmente el RDD en memoria?</div>
+    <div class="qa-answer">
+      <p>Llamar a <code>.cache()</code> solo <strong>marca</strong> el RDD como "a persistir", pero no ejecuta nada. El RDD se almacena en memoria recién cuando se dispara la <strong>primera acción</strong> que lo recorre: en nuestro caso <code>filteredPostsRDD.count()</code>.</p>
+      <p>En ese momento Spark materializa las particiones y las guarda en la memoria de los executors. Las acciones siguientes (<code>mean()</code> y el <code>flatMap</code> de NER) ya encuentran las particiones cacheadas y las leen directamente sin recomputar.</p>
+    </div>
+  </div>
+
+</div><!-- end tab-informe -->
+
+</div><!-- end main-container -->
+
+<script>
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+function copyCode(btn) {
+  const pre = btn.closest('.code-wrapper').querySelector('pre');
+  navigator.clipboard.writeText(pre.innerText).then(() => {
+    btn.textContent = '✓ copiado';
+    setTimeout(() => btn.textContent = 'copiar', 1800);
+  });
+}
+</script>
+</body>
+</html>
+HTMLEOF
